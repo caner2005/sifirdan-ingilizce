@@ -1,0 +1,43 @@
+name: APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/apk.yml']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: paket.zip varsa aç ve depoya işle
+        run: |
+          [ -f paket.zip ] || exit 0
+          unzip -oq paket.zip && git rm -q --cached paket.zip && rm paket.zip
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A && git commit -qm "Uygulama dosyaları" && git push
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle -p android assembleRelease --no-daemon
+      - run: mv android/build/outputs/apk/release/*.apk sifirdan-ingilizce.apk
+      - name: Emülatörü hızlandır
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Emülatörde aç
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          script: sh tools/apk-dene.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: test, path: test/, if-no-files-found: ignore }
+      - name: Sürüm yayınla
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "v1.${{ github.run_number }}" sifirdan-ingilizce.apk --title "Sıfırdan İngilizce 1.${{ github.run_number }}" --notes "Telefonda sifirdan-ingilizce.apk dosyasını indirip aç." --target main
