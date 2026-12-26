@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">#0b5f66</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@color/zemin</item>
+        <item name="android:statusBarColor">@color/zemin</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

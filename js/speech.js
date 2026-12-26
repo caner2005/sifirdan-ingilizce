@@ -1,20 +1,42 @@
 /* Seslendirme (İngiliz/Amerikan), konuşma tanıma ve telaffuz puanlaması */
 const Speech = {
   voices: [], ok: 'speechSynthesis' in window,
-  init() { if (!this.ok) return; const l = () => { this.voices = speechSynthesis.getVoices().filter(v => /^en[-_](US|GB)/i.test(v.lang) && !/albert|bad news|bahh|bells|boing|bubbles|cellos|wobble|fred|good news|jester|junior|kathy|organ|superstar|ralph|trinoids|whisper|zarvox|grandma|grandpa|rocko|eddy|flo\b|reed|sandy|shelley/i.test(v.name)); }; l(); speechSynthesis.onvoiceschanged = l; },
+  /* Önce ses/ klasöründeki doğal kayıtlar çalınır; kayıt yoksa cihazın en iyi sesi kullanılır. */
+  rec2: {}, au: null, tok: 0,
+  init() {
+    ['en-US', 'en-GB'].forEach(a => this.source('Hello! This is how I sound. Nice to meet you.', a).then(src => { const p = new Audio(); p.preload = 'auto'; p.onloadeddata = () => { this.rec2[a] = true; console.info('SES ' + a + ' hazır'); }; p.onerror = () => {}; p.src = src; }).catch(() => {}));
+    if (window.AndroidApp) document.addEventListener('visibilitychange', () => { if (document.hidden) this.stop(); });
+    if (!this.ok) return; const l = () => { this.voices = speechSynthesis.getVoices().filter(v => /^en[-_](US|GB)/i.test(v.lang) && this.clean(v)); }; l(); speechSynthesis.onvoiceschanged = l;
+  },
+  /* Apple'ın şaka ve eski robot sesleri (adları sistem diline göre değişir) listeye girmesin */
+  clean: v => window.AndroidApp || !v.localService || !/Mac|iPhone|iPad/.test(navigator.platform) || /samantha|alex|ava|allison|susan|\btom\b|evan|joelle|noelle|nathan|zoe|nicky|aaron|daniel|kate|serena|oliver|jamie|stephanie|malcolm|arthur|martha|siri/i.test(v.name),
+  file: (t, a) => `ses/${a === 'en-GB' ? 'gb' : 'us'}/${sesKimlik(sesMetni(t))}.ogg`,
+  /* Android'in WebView'i ses dosyasını bölüm bölüm isteyemediği için dosya önce belleğe alınır */
+  async source(t, a) { const f = this.file(t, a); if (!window.AndroidApp) return f; const r = await fetch(f); if (!r.ok) throw new Error('kayıt yok'); return URL.createObjectURL(await r.blob()); },
   forAccent(a = Store.settings.accent) {
-    const rank = v => /natural|premium|enhanced|neural/i.test(v.name) ? 0 : /google/i.test(v.name) ? 1 : /samantha|daniel|ava|serena|kate/i.test(v.name) ? 2 : 3;
+    const rank = v => /natural|premium|enhanced|neural|geliştirilmiş/i.test(v.name) ? 0 : /google/i.test(v.name) ? 1 : /ava|zoe|evan|serena|kate|samantha|daniel/i.test(v.name) ? 2 : 3;
     return this.voices.filter(v => v.lang.replace('_', '-') === a).sort((x, y) => rank(x) - rank(y));
   },
-  say(text, { rate = 1, onend, accent } = {}) {
+  async say(text, o = {}) {
+    const a = o.accent || Store.settings.accent, tok = (this.hush(), this.tok);
+    if (!this.rec2[a] || Store.settings.voice) return this.tts(text, a, o);
+    let bitti = false; const yedek = () => { if (!bitti && tok === this.tok) { bitti = true; this.tts(text, a, o); } };
+    try {
+      const src = await this.source(text, a); if (tok !== this.tok) return;
+      const p = this.au = this.au || new Audio(); if (this.url) URL.revokeObjectURL(this.url); this.url = src.startsWith('blob:') ? src : null;
+      p.onended = () => { if (!bitti && tok === this.tok) { bitti = true; o.onend && o.onend(); } }; p.onerror = yedek;
+      p.src = src; p.defaultPlaybackRate = p.playbackRate = Math.max(.6, (Store.settings.rate / .95) * (o.rate ? Math.max(o.rate, .7) : 1)); await p.play();
+    } catch (e) { if (e.name !== 'AbortError') yedek(); }
+  },
+  tts(text, a, { rate = 1, onend }) {
     if (!this.ok) { toast('Tarayıcın seslendirmeyi desteklemiyor.'); onend && onend(); return; }
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/\s\/\s/g, '. ')), a = accent || Store.settings.accent, vs = this.forAccent(a);
+    const u = new SpeechSynthesisUtterance(sesMetni(text)), vs = this.forAccent(a);
     u.lang = a; u.voice = vs.find(v => v.name === Store.settings.voice) || vs[0] || null; u.rate = Store.settings.rate * rate;
     if (onend) { u.onend = onend; u.onerror = onend; }
     this.cur = u; speechSynthesis.speak(u);
   },
-  stop() { if (this.ok) speechSynthesis.cancel(); if (this.rec) { try { this.rec.abort(); } catch {} this.rec = null; } },
+  hush() { this.tok++; if (this.au) this.au.pause(); if (this.ok) speechSynthesis.cancel(); },
+  stop() { this.hush(); if (this.rec) { try { this.rec.abort(); } catch {} this.rec = null; } },
   SR: window.SpeechRecognition || window.webkitSpeechRecognition,
   listen({ onresult, onerror, onend }) {
     const r = this.rec = new this.SR(); r.lang = Store.settings.accent; r.maxAlternatives = 5; r.interimResults = false;

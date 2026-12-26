@@ -3,7 +3,7 @@ plugins { id 'com.android.application' version '8.7.3' }
 // Web uygulamasını APK'nın içine kopyalar.
 def web = layout.buildDirectory.dir('web')
 def webKopyala = tasks.register('webKopyala', Sync) {
-    from('..') { include 'index.html', 'css/**', 'js/**', 'data/**' }
+    from('..') { include 'index.html', 'css/**', 'js/**', 'data/**', 'ses/**' }
     into web
 }
 
@@ -19,6 +19,7 @@ android {
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     sourceSets.main.assets.srcDirs = [web.get().asFile]
+    androidResources { noCompress += ['ogg'] }
     // Kişisel kurulum anahtarı: her sürüm aynı imzayı taşısın, güncelleme üste kurulabilsin. Play Store için kullanılmaz.
     signingConfigs {
         kisisel { storeFile file('kisisel.p12'); storeType 'pkcs12'; storePassword 'android'; keyAlias 'kisisel'; keyPassword 'android' }

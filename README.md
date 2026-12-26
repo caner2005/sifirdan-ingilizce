@@ -25,3 +25,8 @@ Sunucuya geçmek için `store.js` içindeki `idbBackend` ile aynı işlevleri su
 ## Android (APK)
 `android/` klasörü bu web uygulamasını telefona paketler. GitHub'da Actions > APK > Run workflow, APK'yı derler, emülatörde açıp dener ve Releases sayfasına koyar. İçeriği değiştirdikten sonra aynı adımla yeni sürüm çıkar; üstüne kurulur, ilerleme silinmez.
 `android/kisisel.p12` yalnızca kişisel kurulum içindir; Play Store'a çıkacaksan yeni ve gizli bir anahtar oluştur.
+
+## Oyunlar ve doğal ses
+- "Cümleyi büyüt" cümleleri `data/ladders*.js`, "Cümle makinesi" parçaları `data/makine.js` içindedir. Kod: `js/games.js`.
+- Doğal sesler GitHub'da Kokoro-82M (Apache-2.0) ile üretilir (`tools/ses-uret.py`). Yalnızca yeni metinler kaydedilir.
+- Bilgisayar sürümünde doğal ses için Releases sayfasındaki `ses.zip` dosyasını bu klasöre aç (`ses/us`, `ses/gb`). Klasör yoksa cihazın kendi sesi kullanılır.

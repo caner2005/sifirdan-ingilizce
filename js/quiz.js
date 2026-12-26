@@ -60,9 +60,9 @@ const Quiz = {
     if (q.t === 'type') body = `<form data-form="qType"><label class="sr" for="qin">Cevabın</label>${q.long ? '<textarea id="qin" rows="2" lang="en" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cevabını İngilizce yaz"></textarea>' : '<input id="qin" lang="en" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cevabını İngilizce yaz">'}<button class="btn pri">Kontrol et</button></form>`;
     if (q.t === 'order') body = `<div class="line" id="line" aria-label="Kurduğun cümle"></div><div class="chips" id="bank"></div><div class="row"><button class="btn pri" data-act="qOrder">Kontrol et</button><button class="btn" data-act="qClear">Temizle</button></div>`;
     if (q.t === 'match') { s.m = { l: null, bad: new Set(), left: q.pairs.length }; body = `<div class="match"><div>${shuffle(q.pairs).map(p => `<button class="opt en" data-act="qMatch" data-side="l" data-k="${esc(p.wid)}">${esc(p.en)}</button>`).join('')}</div><div>${shuffle(q.pairs).map(p => `<button class="opt" data-act="qMatch" data-side="r" data-k="${esc(p.wid)}">${esc(p.tr)}</button>`).join('')}</div></div>`; }
-    mount(`<section class="quiz"><header class="qhead"><button class="btn ghost" data-act="qQuit">✕ Çık</button><div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><span class="muted num">${rep ? 'Tekrar' : `${s.i + 1} / ${s.total}`}</span></header>
+    mount(`<section class="quiz"><header class="qhead"><button class="btn ghost" data-act="qQuit">${ico('x')} Çık</button><div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><span class="muted num">${rep ? 'Tekrar' : `${s.i + 1} / ${s.total}`}</span></header>
       <p class="muted">${esc(s.title)} · ${esc(q.kind)}</p><h1 class="qask">${esc(q.ask)}</h1>
-      ${q.audio ? `<div class="row"><button class="btn pri big" data-say="${esc(q.audio)}">🔊 Dinle</button><button class="btn" data-say="${esc(q.audio)}" data-rate="0.65">Yavaş dinle</button></div>` : q.t === 'match' ? '' : `<p class="qbig ${q.t === 'choice' && (q.say || q.en) || q.kind === 'Boşluk doldurma' ? 'en' : ''}">${esc(q.big)} ${q.say ? spk(q.say) : ''}</p>`}
+      ${q.audio ? `<div class="row"><button class="btn pri big" data-say="${esc(q.audio)}">${ico('spk')} Dinle</button><button class="btn" data-say="${esc(q.audio)}" data-rate="0.65">Yavaş dinle</button></div>` : q.t === 'match' ? '' : `<p class="qbig ${q.t === 'choice' && (q.say || q.en) || q.kind === 'Boşluk doldurma' ? 'en' : ''}">${esc(q.big)} ${q.say ? spk(q.say) : ''}</p>`}
       ${q.sub ? `<p class="muted">${esc(q.sub)}</p>` : ''}${body}<div id="fb" aria-live="polite"></div>${q.t === 'match' ? '' : `<button class="btn ghost" id="skip" data-act="qSkip">Bilmiyorum</button>`}</section>`);
     if (q.t === 'order') this.chips();
     if (q.audio) setTimeout(() => Speech.say(q.audio), 250);
@@ -80,9 +80,9 @@ const Quiz = {
     document.querySelectorAll('.quiz .opt,.quiz .chip,.quiz form *,.quiz [data-act=qOrder],.quiz [data-act=qClear]').forEach(b => b.disabled = true);
     document.querySelectorAll('.quiz [data-act=qPick]').forEach(b => { const v = q.opts[b.dataset.i]; if (v === q.a) b.classList.add('good'); else if (v === given) b.classList.add('bad'); });
     const say = q.after || q.audio || q.say, cmp = !ok && given && q.long ? compareWords(q.a, given) : null; $('#skip') && $('#skip').remove();
-    $('#fb').innerHTML = `<div class="fb ${ok ? 'good' : 'bad'}"><strong>${ok ? 'Doğru' : 'Yanlış'}</strong>${ok && q.t !== 'type' && q.t !== 'order' || !q.a ? '' : `<p class="en">${cmp ? cmp.words.map(x => `<span class="${x.ok ? '' : 'miss'}">${esc(x.w)}</span>`).join(' ') + `<br><b>${esc(q.a)}</b>` : esc(q.a)}</p>`}${q.ex ? `<p>${esc(q.ex)}</p>` : ''}
-      <div class="row"><button class="btn pri" data-act="qNext" id="nx">Devam et</button>${say ? `<button class="btn" data-say="${esc(say)}">🔊 Dinle</button>` : ''}${!ok && q.free && given ? '<button class="btn ghost" data-act="qOverride">Benim cevabım da doğruydu</button>' : ''}</div></div>`;
-    $('#nx').focus({ preventScroll: true }); $('#fb').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    $('#fb').innerHTML = `<div class="fb ${ok ? 'good' : 'bad'}"><strong>${ok ? ico('check') + 'Doğru' : ico('x') + 'Yanlış'}</strong>${ok && q.t !== 'type' && q.t !== 'order' || !q.a ? '' : `<p class="en">${cmp ? cmp.words.map(x => `<span class="${x.ok ? '' : 'miss'}">${esc(x.w)}</span>`).join(' ') + `<br><b>${esc(q.a)}</b>` : esc(q.a)}</p>`}${q.ex ? `<p>${esc(q.ex)}</p>` : ''}
+      <div class="row"><button class="btn pri" data-act="qNext" id="nx">Devam et</button>${say ? `<button class="btn" data-say="${esc(say)}">${ico('spk')} Dinle</button>` : ''}${!ok && q.free && given ? '<button class="btn ghost" data-act="qOverride">Benim cevabım da doğruydu</button>' : ''}</div></div>`;
+    $('#nx').focus({ preventScroll: true });
     if (say && !q.audio && !/_/.test(say)) Speech.say(say);
   },
   override() { const s = this.s, q = this.q; if (s.i < s.total) { s.ok++; s.res[s.i] = true; Store.bump({ ok: 1 }); if (s.retry) s.qs.pop(); s.wrong.pop(); } Store.del('mistakes', qKey(q)); this.next(); },
@@ -91,7 +91,7 @@ const Quiz = {
     const s = this.s, pct = Math.round(s.ok / s.total * 100); this.s = null;
     if (s.type) Store.addTest(s.title, s.ok, s.total);
     const extra = s.onDone ? s.onDone({ ok: s.ok, total: s.total, pct, res: s.res }) : '';
-    mount(`<section class="quiz result"><p class="muted">${esc(s.title)}</p><h1>${extra && extra.title || (pct >= 80 ? 'Çok iyi!' : pct >= 60 ? 'İyi iş!' : 'Biraz daha tekrar gerek')}</h1><p class="score">%${pct}</p><p>${s.total} sorudan ${s.ok} tanesini ilk denemede doğru yaptın.</p>${extra && extra.html || ''}
+    mount(`<section class="quiz result"><p class="muted">${esc(s.title)}</p><h1>${extra && extra.title || (pct >= 80 ? 'Çok iyi!' : pct >= 60 ? 'İyi iş!' : 'Biraz daha tekrar gerek')}</h1>${ring(pct, `<b>%${pct}</b>`, 'Sonuç').replace('class="ring"', 'class="ring" style="--s:150px"')}<p>${s.total} sorudan ${s.ok} tanesini ilk denemede doğru yaptın.</p>${extra && extra.html || ''}
       ${!s.silent && s.wrong.length ? `<h2>Tekrar bak</h2><ul class="plain">${s.wrong.map(q => `<li><span class="muted">${esc(q.big || q.ex || q.ask)}</span><br><b class="en">${esc(q.a)}</b> ${/[ğşı]/.test(q.a) ? '' : spk(q.after || q.a)}</li>`).join('')}</ul>` : ''}<div class="row"><a class="btn pri" href="${s.back}">Devam et</a><a class="btn" href="#/home">Ana sayfa</a></div></section>`);
   }
 };

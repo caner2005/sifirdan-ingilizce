@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.speech.RecognitionListener;
@@ -11,6 +12,8 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -49,6 +52,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
+        web.setBackgroundColor(getColor(R.color.zemin));
         setContentView(web);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -65,7 +69,7 @@ public class MainActivity extends Activity {
             Runnable r = pendingSpeak;
             pendingSpeak = null;
             if (r != null) r.run();
-        }));
+        }), "com.google.android.tts"); // yoksa telefonun varsayılan motoru kullanılır
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             @Override public void onStart(String id) { }
             @Override public void onDone(String id) { ttsDone(id, true); }
@@ -91,8 +95,22 @@ public class MainActivity extends Activity {
             ttsDone(id, false);
             return;
         }
+        bestVoice(lang);
         tts.setSpeechRate(rate);
         if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) ttsDone(id, false);
+    }
+
+    /** Kaydı olmayan metinler için telefondaki en kaliteli çevrimdışı sesi seçer. */
+    private void bestVoice(String lang) {
+        Voice best = null;
+        try {
+            for (Voice v : tts.getVoices()) {
+                if (!v.getLocale().toLanguageTag().equals(lang) || v.isNetworkConnectionRequired()
+                        || v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                if (best == null || v.getQuality() > best.getQuality()) best = v;
+            }
+        } catch (RuntimeException e) { return; }
+        if (best != null) tts.setVoice(best);
     }
 
     private void withMic(Runnable r) {
@@ -171,6 +189,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void stopSpeak() {
             runOnUiThread(() -> { pendingSpeak = null; tts.stop(); });
         }
+        /** Durum ve gezinme çubuklarını uygulamanın temasına uydurur. */
+        @JavascriptInterface public void bars(boolean dark) {
+            runOnUiThread(() -> {
+                getWindow().setStatusBarColor(Color.parseColor(dark ? "#0f1118" : "#ffffff"));
+                getWindow().setNavigationBarColor(Color.parseColor(dark ? "#181b25" : "#ffffff"));
+                getWindow().getDecorView().setSystemUiVisibility(dark ? 0
+                        : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            });
+        }
         @JavascriptInterface public boolean canListen() {
             return SpeechRecognizer.isRecognitionAvailable(MainActivity.this);
         }
@@ -238,7 +265,7 @@ public class MainActivity extends Activity {
             if (!HOST.equals(u.getHost()) || u.getPath() == null) return null;
             String p = u.getPath().substring(1);
             String type = p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript"
-                    : p.endsWith(".css") ? "text/css" : "application/octet-stream";
+                    : p.endsWith(".css") ? "text/css" : p.endsWith(".ogg") ? "audio/ogg" : "application/octet-stream";
             try { return new WebResourceResponse(type, "UTF-8", getAssets().open(p)); }
             catch (IOException e) {
                 return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
