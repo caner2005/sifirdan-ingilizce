@@ -22,7 +22,7 @@ jobs:
     needs: hazirla
     runs-on: ubuntu-latest
     strategy:
-      matrix: { aksan: [us, gb], parca: [0, 1, 2, 3] }
+      matrix: { aksan: [us, gb], parca: [0, 1, 2, 3, 4, 5, 6, 7] }
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }
@@ -32,9 +32,9 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: gh release download --pattern ses.zip && unzip -q ses.zip -d eski || mkdir -p eski
       - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg espeak-ng
-      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q "kokoro>=0.9.4" faster-whisper pip
+      - run: pip install -q torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q --extra-index-url https://download.pytorch.org/whl/cpu torch==2.8.0+cpu "kokoro>=0.9.4" faster-whisper pip
       - run: node tools/ses-liste.js > liste.json
-      - run: python tools/ses-uret.py liste.json ${{ matrix.aksan }} ${{ matrix.parca }} 4 eski/ses cikti
+      - run: python tools/ses-uret.py liste.json ${{ matrix.aksan }} ${{ matrix.parca }} 8 eski/ses cikti
       - uses: actions/upload-artifact@v4
         with: { name: 'ses-${{ matrix.aksan }}-${{ matrix.parca }}', path: cikti, retention-days: 3 }
   apk:
