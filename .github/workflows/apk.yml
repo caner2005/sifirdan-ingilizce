@@ -22,6 +22,7 @@ jobs:
     needs: hazirla
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix: { aksan: [us, gb], parca: [0, 1, 2, 3, 4, 5, 6, 7] }
     steps:
       - uses: actions/checkout@v4
@@ -33,8 +34,15 @@ jobs:
         run: gh release download --pattern ses.zip && unzip -q ses.zip -d eski || mkdir -p eski
       - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg espeak-ng
       - run: pip install -q torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q --extra-index-url https://download.pytorch.org/whl/cpu torch==2.8.0+cpu "kokoro>=0.9.4" faster-whisper pip
+      - run: pip install -q --retries 10 https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
       - run: node tools/ses-liste.js > liste.json
-      - run: python tools/ses-uret.py liste.json ${{ matrix.aksan }} ${{ matrix.parca }} 8 eski/ses cikti
+      - name: Sesleri üret (geçici ağ hatasında kaldığı yerden sürer)
+        run: |
+          for i in 1 2 3; do
+            python tools/ses-uret.py liste.json ${{ matrix.aksan }} ${{ matrix.parca }} 8 eski/ses cikti && exit 0
+            sleep $((i * 30))
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with: { name: 'ses-${{ matrix.aksan }}-${{ matrix.parca }}', path: cikti, retention-days: 3 }
   apk:
